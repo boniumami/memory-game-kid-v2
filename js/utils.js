@@ -174,6 +174,16 @@ function speak(text) {
   }
 }
 
+/**
+ * 只朗读一次的提示（同一 key 只念一次，之后静默）。
+ * 用于各关卡每轮开头的"策略提示"，避免重复朗读。
+ * 注意：文字提示仍由 setStrategy 正常显示，不受影响。
+ */
+function speakOnce(key, text) {
+  if (Speech.spokenOnce[key]) return;
+  Speech.spokenOnce[key] = true;
+  speak(text);
+}
 
 /** 绑定一次性用户手势解锁（在 main.js 初始化时调用） */
 function bindSpeechUnlock() {
