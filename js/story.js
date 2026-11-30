@@ -45,7 +45,8 @@ function nextStoryRound() {
 
   const strategyText = "试着把这几个东西编一个小故事，把它们串起来记住～";
   setStrategy(strategyText);
-  speak(strategyText);
+  // 策略提示只在第一次进入本关时朗读，后续轮次不再重复
+  speakOnce("strategy-story", strategyText);
 
   // 展示阶段
   const grid = $("#story-grid");
