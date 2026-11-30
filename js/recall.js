@@ -63,7 +63,8 @@ function nextRecallRound() {
     ? "试试按顺序记：先记第一个，再记第二个，像排队一样～"
     : "小妙招：把卡片分成小组合来记，比如「水果一组、动物一组」～";
   setStrategy(strategyText);
-  speak(strategyText);
+  // 策略提示只在第一次进入本关时朗读，后续轮次不再重复
+  speakOnce("strategy-recall", strategyText);
 
   // 展示阶段
   showRecallCards(targets, useSequence);
