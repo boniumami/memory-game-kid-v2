@@ -144,8 +144,20 @@ const CONFIG = {
   speech: {
     enabled: true,
     lang: "zh-CN",
-    rate: 0.95,
-    pitch: 1.1,
+    rate: 0.85,          // 语速（温柔童声：稍慢）
+    pitch: 1.05,         // 音调（略高，更亲切）
+    volume: 1,           // 音量
+    // 音色优先级：按顺序匹配 voice.name / voiceURI（不区分大小写）
+    // 优先中文女声/童声类音色，找不到则回退到任意中文音色
+    voicePriority: [
+      "Xiaoxiao", "Xiaoyi", "Xiaohan", "Xiaomo", "Xiaoxuan", "Xiaorui",
+      "Tingting", "Ting-Ting", "Huihui", "Yaoyao", "Kangkang",
+      "Google 普通话", "Google 國語", "Google Chinese",
+      "Mei-Jia", "Sinji", "Lili", "Chinese", "Mandarin", "中文", "普通话",
+    ],
+    // 断句朗读：按这些标点把长句拆成短句，句间自然停顿
+    sentenceSplit: /([，。！？；、～…,.!?;~]+)/,
+    sentencePauseMs: 120, // 句间停顿（毫秒）
   },
 
   // 存储键
