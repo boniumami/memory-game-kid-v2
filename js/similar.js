@@ -65,7 +65,9 @@ function nextSimilarRound() {
 
   const strategyText = "小心哦，有些卡片长得很像，仔细看清楚再记～";
   setStrategy(strategyText);
-  speak(strategyText);
+  // 策略提示只在第一次进入本关时朗读，后续轮次不再重复
+  speakOnce("strategy-similar", strategyText);
+
 
   // 展示阶段
   const grid = $("#similar-grid");
