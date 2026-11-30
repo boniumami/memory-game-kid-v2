@@ -99,6 +99,8 @@ function init() {
   renderHomeLevel();
   updateHomeStatus();
   bindEvents();
+  // 初始化音色（异步加载完成后自动挑选最合适的中文音色）
+  initVoices();
   // 语音需在用户手势后解锁（规避微信/Safari 自动播放限制）
   bindSpeechUnlock();
   showScreen("screen-home");
