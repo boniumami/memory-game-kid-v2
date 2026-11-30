@@ -48,6 +48,8 @@ function daysBetween(aStr, bStr) {
 const Speech = {
   unlocked: false,
   pending: null,
+  voice: null,        // 选中的音色
+  voicesReady: false, // 音色列表是否已加载
   /** 在用户手势中调用：解锁并预热语音引擎 */
   unlock() {
     if (this.unlocked) return;
@@ -71,7 +73,66 @@ const Speech = {
   },
 };
 
-/** 语音朗读（带开关与兼容判断；未解锁时暂存） */
+/** 从可用音色中挑选最合适的中文音色（按优先级匹配） */
+function pickVoice() {
+  if (!("speechSynthesis" in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  if (!voices.length) return null;
+  const lang = (CONFIG.speech.lang || "zh-CN").toLowerCase();
+  const zhVoices = voices.filter((v) => (v.lang || "").toLowerCase().startsWith("zh"));
+  const pool = zhVoices.length ? zhVoices : voices;
+  const priority = CONFIG.speech.voicePriority || [];
+  for (const key of priority) {
+    const k = key.toLowerCase();
+    const hit = pool.find(
+      (v) =>
+        (v.name || "").toLowerCase().includes(k) ||
+        (v.voiceURI || "").toLowerCase().includes(k)
+    );
+    if (hit) return hit;
+  }
+  // 回退：优先精确匹配 lang 的中文音色，否则第一个中文音色
+  return (
+    pool.find((v) => (v.lang || "").toLowerCase() === lang) ||
+    pool[0] ||
+    null
+  );
+}
+
+/** 初始化音色：监听 voiceschanged，异步加载完成后重新挑选 */
+function initVoices() {
+  if (!("speechSynthesis" in window)) return;
+  const refresh = () => {
+    const v = pickVoice();
+    if (v) {
+      Speech.voice = v;
+      Speech.voicesReady = true;
+    }
+  };
+  refresh();
+  if (typeof window.speechSynthesis.addEventListener === "function") {
+    window.speechSynthesis.addEventListener("voiceschanged", refresh);
+  } else {
+    window.speechSynthesis.onvoiceschanged = refresh;
+  }
+}
+
+/** 把长文本按标点拆成短句（保留标点），用于自然断句朗读 */
+function splitSentences(text) {
+  const re = CONFIG.speech.sentenceSplit;
+  if (!re) return [text];
+  const parts = text.split(re);
+  const out = [];
+  for (let i = 0; i < parts.length; i += 2) {
+    const body = parts[i] || "";
+    const punct = parts[i + 1] || "";
+    const seg = (body + punct).trim();
+    if (seg) out.push(seg);
+  }
+  return out.length ? out : [text];
+}
+
+/** 语音朗读（带开关与兼容判断；未解锁时暂存；自动断句 + 选音色） */
 function speak(text) {
   if (!CONFIG.speech.enabled || !text) return;
   if (!("speechSynthesis" in window)) return;
@@ -82,15 +143,37 @@ function speak(text) {
   }
   try {
     window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = CONFIG.speech.lang;
-    u.rate = CONFIG.speech.rate;
-    u.pitch = CONFIG.speech.pitch;
-    window.speechSynthesis.speak(u);
+    // 音色列表可能异步加载，未就绪时再尝试一次
+    if (!Speech.voice) {
+      Speech.voice = pickVoice();
+    }
+    const sentences = splitSentences(String(text));
+    const pause = CONFIG.speech.sentencePauseMs || 0;
+    // cancel 后立即 speak 在部分浏览器会被吞，稍作延时再入队
+    setTimeout(() => {
+      if (!CONFIG.speech.enabled) return;
+      sentences.forEach((seg, idx) => {
+        const u = new SpeechSynthesisUtterance(seg);
+        u.lang = CONFIG.speech.lang;
+        u.rate = CONFIG.speech.rate;
+        u.pitch = CONFIG.speech.pitch;
+        u.volume = CONFIG.speech.volume != null ? CONFIG.speech.volume : 1;
+        if (Speech.voice) u.voice = Speech.voice;
+        window.speechSynthesis.speak(u);
+        // 句间自然停顿：插入一段静音
+        if (pause > 0 && idx < sentences.length - 1) {
+          const gap = new SpeechSynthesisUtterance(" ");
+          gap.volume = 0;
+          gap.lang = CONFIG.speech.lang;
+          window.speechSynthesis.speak(gap);
+        }
+      });
+    }, 60);
   } catch (e) {
     /* 忽略语音错误，不影响游戏 */
   }
 }
+
 
 /** 绑定一次性用户手势解锁（在 main.js 初始化时调用） */
 function bindSpeechUnlock() {
