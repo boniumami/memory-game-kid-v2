@@ -43,7 +43,8 @@ function nextSortRound() {
 
   const strategyText = "小妙招：先看看它属于哪一类，再放进对应的筐里～";
   setStrategy(strategyText);
-  speak(strategyText);
+  // 策略提示只在第一次进入本关时朗读，后续轮次不再重复
+  speakOnce("strategy-sort", strategyText);
 
   renderSortStage();
 }
