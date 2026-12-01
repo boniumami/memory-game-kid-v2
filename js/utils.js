@@ -50,6 +50,8 @@ const Speech = {
   pending: null,
   voice: null,        // 选中的音色
   voicesReady: false, // 音色列表是否已加载
+  spokenOnce: {},     // 记录已朗读过的"一次性"提示（key -> true）
+
   /** 在用户手势中调用：解锁并预热语音引擎 */
   unlock() {
     if (this.unlocked) return;
@@ -185,7 +187,9 @@ function speakOnce(key, text) {
   speak(text);
 }
 
+
 /** 绑定一次性用户手势解锁（在 main.js 初始化时调用） */
+
 function bindSpeechUnlock() {
   const handler = () => {
     Speech.unlock();
