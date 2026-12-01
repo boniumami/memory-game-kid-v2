@@ -68,6 +68,7 @@ function nextRecallRound() {
 
   // 展示阶段
   showRecallCards(targets, useSequence);
+
 }
 
 /** 展示卡片（正面）并计时 */
